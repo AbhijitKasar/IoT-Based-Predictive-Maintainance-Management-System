@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="IoT Predictive Maintenance Dashboard — Real-time ESP32 sensor monitoring with anomaly detection, ML classification, and PDF reports." />
+  <title>PredictMaint — IoT Predictive Maintenance Dashboard</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js v4 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- Socket.IO client -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     HEADER
+     ═══════════════════════════════════════════════════════════════════════ -->
+<header class="header" role="banner">
+  <div class="header-logo">
+    <span class="icon">⚡</span>
+    <div>
+      <div class="name">PredictMaint</div>
+      <div class="tagline">INDUSTRIAL IoT MONITORING</div>
+    </div>
+  </div>
+
+  <div class="header-device">
+    <span class="device-id">ESP32-001 — Main Motor</span>
+    <span class="device-label">Active Device</span>
+  </div>
+
+  <div id="connection-badge" class="connection-badge offline">
+    <span class="dot"></span>OFFLINE
+  </div>
+
+  <div id="clock-display" class="header-clock mono">--:--:--</div>
+
+  <div class="alert-badge" role="status" aria-live="polite">
+    🔴 <span id="alert-count" class="alert-count">0</span> alerts today
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     MAIN DASHBOARD
+     ═══════════════════════════════════════════════════════════════════════ -->
+<main class="main" role="main">
+
+  <!-- ── Row 1: Status Bar ────────────────────────────────────────────────── -->
+  <section class="status-bar" aria-label="Machine Status">
+
+    <!-- Machine Status -->
+    <article class="card machine-status-card">
+      <div class="card-title"><span class="dot"></span>Machine Status</div>
+      <div id="machine-status-badge" class="machine-status-badge offline">
+        <span class="dot"></span>CONNECTING…
+      </div>
+      <div class="label mt-sm">ESP32-001 · GPIO 18/19/23</div>
+    </article>
+
+    <!-- ML Prediction Card -->
+    <article class="card ml-status-card" id="ml-status-card">
+      <div class="card-title">
+        <span class="dot" style="color:var(--color-current)"></span>
+        TinyML Classification · Edge Impulse
+      </div>
+      <div class="flex-between gap-sm">
+        <span id="ml-icon" class="ml-icon">✅</span>
+        <span id="ml-class-name" class="ml-class-name text-healthy">NORMAL</span>
+        <span class="source-badge ml">ML MODEL</span>
+      </div>
+      <div class="mt-sm">
+        <div class="ml-confidence-label">Confidence</div>
+        <div class="confidence-bar-track mt-sm">
+          <div id="confidence-bar-fill" class="confidence-bar-fill" style="width:100%;background:var(--color-healthy)"></div>
+        </div>
+        <div class="flex-between mt-sm">
+          <span id="ml-confidence-val" class="mono" style="font-size:0.78rem">100.0%</span>
+          <span id="ml-last-anomaly" class="ml-last-anomaly">No anomalies</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- Metric: Anomalies Today -->
+    <article class="card metric-tile">
+      <div class="card-title"><span class="dot" style="color:var(--color-critical)"></span>Anomalies Today</div>
+      <div id="tile-anomalies" class="metric-value mono text-critical">—</div>
+      <div class="metric-sub">Detected Faults</div>
+    </article>
+
+    <!-- Metric: System Uptime -->
+    <article class="card metric-tile">
+      <div class="card-title"><span class="dot" style="color:var(--color-healthy)"></span>System Uptime</div>
+      <div id="tile-uptime" class="metric-value mono text-healthy">—</div>
+      <div class="metric-sub">Based on 3s cadence</div>
+    </article>
+
+    <!-- Metric: Readings Today -->
+    <article class="card metric-tile">
+      <div class="card-title"><span class="dot" style="color:var(--color-voltage)"></span>Readings Today</div>
+      <div id="tile-readings" class="metric-value mono" style="color:var(--color-voltage)">—</div>
+      <div class="metric-sub">ESP32 Data Points</div>
+    </article>
+
+  </section>
+
+  <!-- ── Row 2: Motor + Live Vibration Chart + Gauges ─────────────────────── -->
+  <section class="sensor-row" aria-label="Live Sensor Data">
+
+    <!-- Motor SVG -->
+    <article class="card motor-card">
+      <div class="card-title"><span class="dot" style="color:var(--color-vibration)"></span>Motor · MPU6050 I²C</div>
+      <div id="motor-container"></div>
+      <div class="motor-info">
+        <div id="motor-rpm" class="motor-rpm mono">~1450 RPM</div>
+        <div class="motor-label">Est. Rotor Speed · GPIO 21/22</div>
+      </div>
+    </article>
+
+    <!-- Live Vibration Chart -->
+    <article class="card chart-card" aria-label="Vibration X Y Z Chart">
+      <div class="card-title">
+        <span class="dot" style="color:var(--color-vib-x)"></span>Live Vibration — X / Y / Z Axes (m/s²)
+        <span style="margin-left:auto;font-size:0.65rem;color:#64748b">MPU6050 · abs sum threshold: 15.0</span>
+      </div>
+      <canvas id="chart-vibration" height="200" aria-label="Vibration chart"></canvas>
+    </article>
+
+    <!-- Temperature Gauge -->
+    <article class="card gauge-card">
+      <div class="card-title"><span class="dot" style="color:var(--color-temp)"></span>Temperature · DS18B20</div>
+      <div class="gauge-wrap" id="gauge-temperature" aria-label="Temperature gauge"></div>
+      <div class="motor-label" style="text-align:center">GPIO 4 · OneWire · Threshold: 50°C</div>
+    </article>
+
+  </section>
+
+  <!-- ── Row 3: Current Gauge + Voltage Live Chart ─────────────────────────── -->
+  <section class="sensor-row" style="grid-template-columns: 240px 1fr 240px;" aria-label="Power Sensors">
+
+    <!-- Current Gauge -->
+    <article class="card gauge-card">
+      <div class="card-title"><span class="dot" style="color:var(--color-current)"></span>Current · ACS712</div>
+      <div class="gauge-wrap" id="gauge-current" aria-label="Current gauge"></div>
+      <div class="motor-label" style="text-align:center">GPIO 35 · Analog · Fault: 20A</div>
+    </article>
+
+    <!-- Live Voltage Chart -->
+    <article class="card chart-card voltage-row" aria-label="Voltage Chart">
+      <div class="card-title">
+        <span class="dot" style="color:var(--color-voltage)"></span>Live Voltage (V)
+        <span style="margin-left:auto;font-size:0.65rem;color:#64748b">ZMPT101B · GPIO 34 · Normal: 180–240V</span>
+      </div>
+      <canvas id="chart-voltage" height="150" aria-label="Voltage chart"></canvas>
+    </article>
+
+    <!-- Live Temperature Chart -->
+    <article class="card chart-card" aria-label="Temperature Chart">
+      <div class="card-title">
+        <span class="dot" style="color:var(--color-temp)"></span>Temperature (°C)
+      </div>
+      <canvas id="chart-temperature" height="150" aria-label="Temperature chart"></canvas>
+    </article>
+
+  </section>
+
+  <!-- ── Row 4: Current Chart + Historical + Anomaly Frequency ─────────────── -->
+  <section class="bottom-row" aria-label="Historical Data and Anomaly Charts">
+
+    <!-- Left: Historical + Current Chart -->
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+
+      <!-- Current live chart -->
+      <article class="card chart-card">
+        <div class="card-title">
+          <span class="dot" style="color:var(--color-current)"></span>Live Current (A)
+          <span style="margin-left:auto;font-size:0.65rem;color:#64748b">ACS712 · GPIO 35 · Fault: 20A</span>
+        </div>
+        <div class="current-chart-wrap">
+          <canvas id="chart-current" aria-label="Current chart"></canvas>
+        </div>
+      </article>
+
+      <!-- Historical sensor averages -->
+      <article class="card" aria-label="Historical Sensor Averages">
+        <div class="card-title"><span class="dot" style="color:var(--color-healthy)"></span>Historical Sensor Averages</div>
+        <div class="tab-bar" role="tablist" aria-label="History range">
+          <button class="tab-btn active" data-range="24h" role="tab" aria-selected="true" id="tab-24h">24h</button>
+          <button class="tab-btn" data-range="7d" role="tab" aria-selected="false" id="tab-7d">7d</button>
+          <button class="tab-btn" data-range="30d" role="tab" aria-selected="false" id="tab-30d">30d</button>
+        </div>
+        <div class="history-chart-wrap">
+          <canvas id="chart-history" aria-label="Historical averages chart"></canvas>
+        </div>
+      </article>
+
+    </div>
+
+    <!-- Right: Anomaly Log + Frequency Chart -->
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+
+      <!-- Anomaly frequency -->
+      <article class="card anomaly-freq-card" aria-label="Anomaly Frequency">
+        <div class="card-title"><span class="dot" style="color:var(--color-critical)"></span>Anomaly Frequency — Last 7 Days</div>
+        <canvas id="chart-anomalies" height="140" aria-label="Anomaly frequency chart"></canvas>
+      </article>
+
+      <!-- Anomaly Log Table -->
+      <article class="card" aria-label="Anomaly Log">
+        <div class="card-title flex-between">
+          <span><span class="dot" style="color:var(--color-warning)"></span>Anomaly Log</span>
+          <span class="label">Latest 50 events</span>
+        </div>
+        <div class="anomaly-log-wrap" role="log" aria-live="polite" aria-label="Anomaly log">
+          <table class="anomaly-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Fault Type</th>
+                <th>Source</th>
+                <th>Severity</th>
+                <th>Conf.</th>
+                <th>Temp°C</th>
+                <th>Vibr.</th>
+                <th>Curr.A</th>
+                <th>Volt.V</th>
+              </tr>
+            </thead>
+            <tbody id="anomaly-log-tbody">
+              <tr class="empty-row"><td colspan="9">Loading anomaly log…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ── Row 5: Reports + Alert Config ───────────────────────────────────────── -->
+  <section class="report-section" aria-label="Reports and Alerts">
+
+    <!-- PDF Report Generator -->
+    <article class="card">
+      <div class="card-title"><span class="dot" style="color:var(--color-healthy)"></span>Generate Maintenance Report</div>
+      <p style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.75rem;">
+        Generate a PDF report with sensor statistics, anomaly log, and recommendations.
+      </p>
+      <div class="report-form">
+        <label class="label" for="report-range">Period:</label>
+        <select id="report-range" class="form-select">
+          <option value="24">Last 24 hours</option>
+          <option value="168">Last 7 days</option>
+          <option value="720">Last 30 days</option>
+        </select>
+        <button id="btn-generate-report" class="btn btn-primary">📄 Generate Report</button>
+        <a id="report-download-link" class="download-link" href="#" download>⬇ Download PDF</a>
+      </div>
+    </article>
+
+    <!-- Twilio WhatsApp / SMS Config -->
+    <article class="card">
+      <div class="card-title"><span class="dot" style="color:var(--color-warning)"></span>Alert Configuration · Twilio</div>
+      <p style="font-size:0.75rem;color:var(--text-secondary);margin-bottom:0.75rem;">
+        WhatsApp + SMS alerts are sent when a CRITICAL FAULT is detected. Enter phone in E.164 format.
+      </p>
+      <div class="report-form">
+        <label class="label" for="alert-phone">Phone:</label>
+        <input id="alert-phone" class="form-input" type="tel" placeholder="+91XXXXXXXXXX" style="width:180px;" />
+        <button id="btn-save-phone" class="btn btn-secondary">💾 Save Number</button>
+      </div>
+      <p style="font-size:0.68rem;color:#475569;margin-top:0.6rem;">
+        Requires TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN in .env
+      </p>
+    </article>
+
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     TOAST CONTAINER
+     ═══════════════════════════════════════════════════════════════════════ -->
+<div id="toast-container" class="toast-container" role="alert" aria-live="assertive" aria-atomic="false"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════════════
+     SCRIPTS — loaded in dependency order
+     ═══════════════════════════════════════════════════════════════════════ -->
+<script src="/js/motor.js"></script>
+<script src="/js/charts.js"></script>
+<script src="/js/dashboard.js"></script>
+
+</body>
+</html>

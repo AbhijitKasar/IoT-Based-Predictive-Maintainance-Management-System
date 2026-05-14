@@ -1,0 +1,676 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   IoT Predictive Maintenance Dashboard — style.css
+   Dark industrial SCADA-style UI
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+/* ── CSS Custom Properties ─────────────────────────────────────────────────── */
+:root {
+  --bg-primary:    #0a0e1a;
+  --bg-card:       #111827;
+  --bg-card-hover: #1a2235;
+  --border-color:  #1e2d45;
+  --grid-line:     #1e293b;
+
+  /* Status colors — match ESP32 LED colors exactly */
+  --color-healthy:  #00ff9d;
+  --color-warning:  #fbbf24;
+  --color-critical: #ef4444;
+
+  /* Sensor chart colors */
+  --color-temp:      #14b8a6;
+  --color-vibration: #3b82f6;
+  --color-current:   #a855f7;
+  --color-voltage:   #f97316;
+  --color-vib-x:     #3b82f6;
+  --color-vib-y:     #14b8a6;
+  --color-vib-z:     #a855f7;
+
+  --text-primary:   #f1f5f9;
+  --text-secondary: #94a3b8;
+  --font-mono:      'JetBrains Mono', monospace;
+  --font-heading:   'Rajdhani', sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+  --transition: 0.3s ease;
+}
+
+/* ── Reset & Base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 14px; scroll-behavior: smooth; }
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(0,255,157,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 100%, rgba(59,130,246,0.04) 0%, transparent 50%);
+}
+
+/* ── Scrollbar ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #2d4160; }
+
+/* ── Typography ──────────────────────────────────────────────────────────── */
+h1, h2, h3, h4, h5 { font-family: var(--font-heading); font-weight: 700; letter-spacing: 0.03em; }
+.mono { font-family: var(--font-mono); }
+.label { font-family: var(--font-heading); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-secondary); }
+
+/* ── Card Base ────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color var(--transition);
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 60%);
+  pointer-events: none;
+}
+.card:hover { border-color: #2d4160; }
+
+.card-title {
+  font-family: var(--font-heading);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.card-title .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────────── */
+.header {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto auto;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.85rem 1.5rem;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 20px rgba(0,0,0,0.5);
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.header-logo .icon { font-size: 1.4rem; }
+.header-logo .name {
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-healthy);
+  letter-spacing: 0.05em;
+}
+.header-logo .tagline {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.06em;
+}
+
+.header-device {
+  display: flex;
+  flex-direction: column;
+}
+.header-device .device-id {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.header-device .device-label {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.connection-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 1px solid currentColor;
+  transition: all var(--transition);
+}
+.connection-badge.live { color: var(--color-healthy); background: rgba(0,255,157,0.08); }
+.connection-badge.offline { color: var(--color-critical); background: rgba(239,68,68,0.08); }
+.connection-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.connection-badge.live .dot { animation: pulse-dot 2s ease infinite; }
+
+.header-clock {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+}
+
+.alert-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: rgba(239,68,68,0.12);
+  border: 1px solid rgba(239,68,68,0.3);
+  color: var(--color-critical);
+  min-width: 6rem;
+}
+.alert-count { font-family: var(--font-mono); font-size: 0.9rem; }
+
+/* ── Main Layout ──────────────────────────────────────────────────────────── */
+.main {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 1920px;
+  margin: 0 auto;
+}
+
+/* ── Status Bar ───────────────────────────────────────────────────────────── */
+.status-bar {
+  display: grid;
+  grid-template-columns: 220px 1fr repeat(3, 140px);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+/* Machine Status Badge (large) */
+.machine-status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 1rem;
+}
+.machine-status-card .status-label { font-size: 0.65rem; }
+.machine-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 999px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  border: 2px solid currentColor;
+  animation: status-badge-pulse 2s ease infinite;
+}
+.machine-status-badge.healthy  { color: var(--color-healthy); background: rgba(0,255,157,0.1); }
+.machine-status-badge.warning  { color: var(--color-warning); background: rgba(251,191,36,0.1); }
+.machine-status-badge.critical { color: var(--color-critical); background: rgba(239,68,68,0.1); }
+.machine-status-badge .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+
+/* ML Status Card */
+.ml-status-card { display: flex; flex-direction: column; gap: 0.6rem; }
+.ml-class-name {
+  font-family: var(--font-heading);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+.ml-icon { font-size: 1.4rem; }
+.ml-confidence-label { font-size: 0.65rem; color: var(--text-secondary); letter-spacing: 0.06em; font-weight: 600; }
+.confidence-bar-track {
+  height: 6px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.confidence-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.6s ease;
+  width: 0%;
+}
+.ml-meta { display: flex; align-items: center; justify-content: space-between; }
+.ml-last-anomaly { font-size: 0.7rem; color: var(--text-secondary); font-family: var(--font-mono); }
+.source-badge {
+  font-family: var(--font-heading);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+.source-badge.sensor { background: rgba(59,130,246,0.15); color: #3b82f6; border: 1px solid rgba(59,130,246,0.3); }
+.source-badge.ml { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid rgba(168,85,247,0.3); }
+
+/* Metric Tiles */
+.metric-tile { display: flex; flex-direction: column; justify-content: space-between; }
+.metric-value {
+  font-family: var(--font-mono);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-primary);
+}
+.metric-sub { font-size: 0.65rem; color: var(--text-secondary); margin-top: 0.25rem; font-family: var(--font-heading); letter-spacing: 0.05em; }
+
+/* ── Sensor Row (Motor + Vibration + Gauges) ────────────────────────────── */
+.sensor-row {
+  display: grid;
+  grid-template-columns: 240px 1fr 240px;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+/* Motor container */
+.motor-card { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+#motor-container { width: 180px; height: 180px; flex-shrink: 0; }
+.motor-info { text-align: center; }
+.motor-rpm {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: 0.05em;
+}
+.motor-label { font-size: 0.6rem; color: var(--text-secondary); letter-spacing: 0.08em; }
+
+/* Gauge cards */
+.gauge-card { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+.gauge-wrap { width: 160px; height: 160px; flex-shrink: 0; }
+
+/* Chart cards */
+.chart-card { position: relative; }
+.chart-card canvas { width: 100% !important; max-height: 220px; }
+
+/* ── Voltage Chart Row ────────────────────────────────────────────────────── */
+.voltage-row .chart-card canvas { max-height: 160px; }
+
+/* ── History + Anomaly Row ───────────────────────────────────────────────── */
+.bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+/* History chart – fixed-height canvas wrapper prevents infinite expansion */
+.history-chart-wrap {
+  position: relative;
+  height: 200px;
+  width: 100%;
+}
+.history-chart-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Current chart fixed-height wrapper */
+.current-chart-wrap {
+  position: relative;
+  height: 160px;
+  width: 100%;
+}
+.current-chart-wrap canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* History tabs */
+.tab-bar {
+  display: flex;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+.tab-btn {
+  background: transparent;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-heading);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.tab-btn:hover { border-color: var(--color-healthy); color: var(--color-healthy); }
+.tab-btn.active {
+  background: rgba(0,255,157,0.1);
+  border-color: var(--color-healthy);
+  color: var(--color-healthy);
+}
+
+/* Anomaly Log Table */
+.anomaly-log-wrap {
+  max-height: 360px;
+  overflow-y: auto;
+}
+.anomaly-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+}
+.anomaly-table th {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  background: var(--bg-card);
+  z-index: 1;
+}
+.anomaly-table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid rgba(30,45,69,0.5);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  white-space: nowrap;
+}
+.anomaly-table tbody tr { transition: background var(--transition); }
+.anomaly-table tbody tr:hover { background: var(--bg-card-hover); }
+.anomaly-table tbody tr.warning-row {
+  border-left: 3px solid var(--color-warning);
+  background: rgba(251,191,36,0.04);
+}
+.anomaly-table tbody tr.critical-row {
+  border-left: 3px solid var(--color-critical);
+  background: rgba(239,68,68,0.05);
+}
+.anomaly-table tbody tr.row-flash { animation: row-insert-flash 1.5s ease forwards; }
+
+.fault-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-family: var(--font-heading);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.fault-badge.warning  { background: rgba(251,191,36,0.15); color: var(--color-warning); border: 1px solid rgba(251,191,36,0.3); }
+.fault-badge.critical { background: rgba(239,68,68,0.15); color: var(--color-critical); border: 1px solid rgba(239,68,68,0.3); }
+.fault-badge.healthy  { background: rgba(0,255,157,0.1); color: var(--color-healthy); border: 1px solid rgba(0,255,157,0.25); }
+
+/* ── Report + Alert Section ──────────────────────────────────────────────── */
+.report-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.report-form { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+
+.form-select, .form-input {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  outline: none;
+  transition: border-color var(--transition);
+}
+.form-select:focus, .form-input:focus { border-color: var(--color-healthy); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all var(--transition);
+  text-transform: uppercase;
+}
+.btn-primary {
+  background: rgba(0,255,157,0.12);
+  border-color: rgba(0,255,157,0.4);
+  color: var(--color-healthy);
+}
+.btn-primary:hover { background: rgba(0,255,157,0.2); box-shadow: 0 0 12px rgba(0,255,157,0.2); }
+.btn-secondary {
+  background: rgba(59,130,246,0.1);
+  border-color: rgba(59,130,246,0.3);
+  color: #3b82f6;
+}
+.btn-secondary:hover { background: rgba(59,130,246,0.18); }
+
+.download-link {
+  display: none;
+  color: var(--color-healthy);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-decoration: none;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid rgba(0,255,157,0.3);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition);
+}
+.download-link:hover { background: rgba(0,255,157,0.1); }
+.download-link.visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+/* ── Toast Notifications ─────────────────────────────────────────────────── */
+.toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.75rem;
+  max-width: 340px;
+}
+
+.toast {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  animation: toast-slide-in 0.35s ease forwards;
+  position: relative;
+  overflow: hidden;
+}
+.toast.dismiss { animation: toast-slide-out 0.35s ease forwards; }
+.toast-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.3rem;
+}
+.toast-body {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.toast-actions {
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.toast-time { font-family: var(--font-mono); font-size: 0.65rem; color: var(--text-secondary); }
+.toast-dismiss {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: color var(--transition);
+}
+.toast-dismiss:hover { color: var(--text-primary); }
+
+/* ── Motor state classes ─────────────────────────────────────────────────── */
+.state-healthy  .glow-ring { stroke: #00ff9d; filter: drop-shadow(0 0 8px #00ff9d88); }
+.state-warning  .glow-ring { stroke: #fbbf24; filter: drop-shadow(0 0 8px #fbbf2488); animation: glow-pulse-warning 1.5s ease infinite; }
+.state-critical .glow-ring { stroke: #ef4444; filter: drop-shadow(0 0 10px #ef444488); animation: glow-pulse-critical 0.7s ease infinite; }
+.state-warning  .rotor     { animation-name: rotor-spin-wobble !important; }
+.state-critical .rotor     { animation-name: rotor-spin-wobble !important; }
+
+/* ── Anomaly frequency chart container ───────────────────────────────────── */
+.anomaly-freq-card canvas { max-height: 160px; }
+
+/* ── Empty state ────────────────────────────────────────────────────────── */
+.empty-row td {
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  padding: 1.5rem !important;
+}
+
+/* ── Loading Shimmer ─────────────────────────────────────────────────────── */
+.shimmer {
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 4px;
+  height: 1em;
+  display: inline-block;
+  width: 60px;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   KEYFRAME ANIMATIONS
+   ══════════════════════════════════════════════════════════════════════════ */
+
+@keyframes rotor-spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+@keyframes rotor-spin-wobble {
+  0%   { transform: rotate(0deg)   translateX(0px); }
+  25%  { transform: rotate(90deg)  translateX(-2px); }
+  50%  { transform: rotate(180deg) translateX(0px); }
+  75%  { transform: rotate(270deg) translateX(2px); }
+  100% { transform: rotate(360deg) translateX(0px); }
+}
+
+@keyframes glow-pulse-warning {
+  0%, 100% { opacity: 0.6; }
+  50%       { opacity: 1.0; }
+}
+
+@keyframes glow-pulse-critical {
+  0%, 100% { opacity: 0.3; }
+  50%       { opacity: 1.0; }
+}
+
+@keyframes card-flash-critical {
+  0%, 100% { border-color: var(--border-color); box-shadow: none; }
+  50%       { border-color: var(--color-critical); box-shadow: 0 0 16px var(--color-critical); }
+}
+
+@keyframes row-insert-flash {
+  0%   { background-color: rgba(0,255,157,0.2); }
+  100% { background-color: transparent; }
+}
+
+@keyframes toast-slide-in {
+  from { transform: translateX(110%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+@keyframes toast-slide-out {
+  from { transform: translateX(0);    opacity: 1; }
+  to   { transform: translateX(110%); opacity: 0; }
+}
+
+@keyframes status-badge-pulse {
+  0%, 100% { box-shadow: 0 0 4px currentColor; }
+  50%       { box-shadow: 0 0 14px currentColor; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.8); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Utility ──────────────────────────────────────────────────────────────── */
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.flex-between { display: flex; align-items: center; justify-content: space-between; }
+.gap-sm { gap: 0.5rem; }
+.gap-md { gap: 1rem; }
+.mt-sm { margin-top: 0.5rem; }
+.mt-md { margin-top: 1rem; }
+.text-healthy  { color: var(--color-healthy)  !important; }
+.text-warning  { color: var(--color-warning)  !important; }
+.text-critical { color: var(--color-critical) !important; }
+.text-secondary { color: var(--text-secondary); }
+.hidden { display: none !important; }
